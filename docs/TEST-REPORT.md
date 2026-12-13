@@ -105,7 +105,7 @@ I GPIO: Mode STABILIZE        <- joystick centre click (SEL on GPIO25)
 ## 6. Flight-controller host tests (existing worktree)
 
 ```bash
-cd flight-controller/.claude/worktrees/tests-watchdog-tuning && sh tests/run.sh
+cd ~/projects/esp32/flight-controller/.claude/worktrees/tests-watchdog-tuning && sh tests/run.sh
 # 20 deg step: overshoot 5.6%, 5% settle 1.22 s, final error 0.136 deg
 # flight_math: all tests passed
 ```

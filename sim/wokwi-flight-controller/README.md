@@ -1,7 +1,8 @@
 # Wokwi simulation — ESP32 Flight Controller
 
 The sibling flight-controller prototype
-([`~/projects/esp32/flight-controller`](../../flight-controller) locally)
+([`~/projects/esp32/flight-controller`](../../../esp32/flight-controller) locally,
+github.com/aliasgharab/esp32-flight-controller)
 rebuilt in Wokwi, to test its real ESP-IDF firmware
 (`flight_controller.bin` / UF2) in simulation. Diagram validated with
 `wokwi-cli lint` (v0.29.1) and run live — boot detections, arming, and PID
@@ -61,7 +62,9 @@ setpoint), which is what the live test recorded.
    PWM/FWD/REV LEDs show the motor command. Click the joystick centre to
    toggle MANUAL/STABILIZE (green MODE LED).
 
-`wokwi.toml` here points at `../../../flight-controller/build/…`, i.e. it
-assumes this repo sits next to the flight-controller checkout
-(`~/projects/esp32/reaction-tester` + `~/projects/esp32/flight-controller`);
-adjust the two paths if you clone it elsewhere.
+`wokwi.toml` here points at `../../../esp32/flight-controller/build/…`, i.e.
+it assumes this repo (`~/projects/reaction-time-tester`) sits next to the
+flight-controller checkout (`~/projects/esp32/flight-controller`); adjust
+the two paths if you clone it elsewhere. The same circuit also lives in
+the flight-controller repo itself (`sim/wokwi-flight-controller/`), where
+its `wokwi.toml` points at that repo's own `build/`.

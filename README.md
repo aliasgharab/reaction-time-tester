@@ -7,7 +7,7 @@ average/best scores on a 16×2 LCD and sound cues from a buzzer/speaker.
 
 This repo completes the original 2025 Arduino sketch (preserved verbatim in
 [`legacy/`](legacy/)) in the ESP-IDF driver/task style of the sibling
-[`flight-controller`](../flight-controller) project: one hand-written driver
+[`flight-controller`](../esp32/flight-controller) project: one hand-written driver
 per peripheral, FreeRTOS tasks communicating through length-1 mailboxes, a
 hardware-free `game_logic.c` for every rule of the game, and host tests for
 that logic.
