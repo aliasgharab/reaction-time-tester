@@ -3,10 +3,7 @@
 An ESP32 reaction-time game: one LED on an 8-LED WS2812 ring lights up, and
 the player pushes a joystick in that LED's direction as fast as possible.
 Reaction time is measured over 10 rounds, with average/best on a 16×2 LCD
-and sound cues from a buzzer/speaker. This completes the original 2025
-Arduino sketch (kept in `legacy/`) as ESP-IDF firmware in the style of the
-sibling [flight-controller](https://github.com/aliasgharab/esp32-flight-controller):
-one driver per peripheral (`main/*_driver.*`), FreeRTOS tasks with length-1
+and sound cues from a buzzer/speaker. FreeRTOS tasks with length-1
 mailboxes, and all game rules in a hardware-free `game_logic.c`.
 
 Tasks: `game_task` (3), `joystick_task` (3), `button_task` (2),
@@ -18,15 +15,6 @@ around the boot-captured centre). Correct direction records the reaction
 time; wrong direction or nothing within 2 s ends the round. After 10 rounds
 the LCD shows average/best times and hit count; the button returns to idle
 and aborts mid-game.
-
-Status: firmware complete, host-tested (`tests/run.sh`), and verified live
-in the Wokwi simulator (13 Dec 2026: idle/waiting/stimulus/hit/timeout
-paths, hit logged at 390 ms in scripted play — see
-[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md)); not yet re-verified on real
-hardware since the ESP-IDF port. Open: flash the bench prototype and check
-LCD timing, joystick centre/deadzone on the Freenove module, and
-buzzer+speaker levels; eventual KiCAD PCB (from the original sketch's
-task list).
 
 ## Wiring
 
