@@ -1,4 +1,0 @@
-[wokwi]
-version = 1
-firmware = '../../../esp32/flight-controller/build/flasher_args.json'
-elf = '../../../esp32/flight-controller/build/flight_controller.elf'

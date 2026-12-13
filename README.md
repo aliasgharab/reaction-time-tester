@@ -7,7 +7,7 @@ average/best scores on a 16×2 LCD and sound cues from a buzzer/speaker.
 
 This repo completes the original 2025 Arduino sketch (preserved verbatim in
 [`legacy/`](legacy/)) in the ESP-IDF driver/task style of the sibling
-[`flight-controller`](../esp32/flight-controller) project: one hand-written driver
+[`flight-controller`](https://github.com/aliasgharab/esp32-flight-controller) project: one hand-written driver
 per peripheral, FreeRTOS tasks communicating through length-1 mailboxes, a
 hardware-free `game_logic.c` for every rule of the game, and host tests for
 that logic.
@@ -66,16 +66,11 @@ sound_task  ◄──(tone queue)───────┘
 
 ## Simulation in Wokwi
 
-Two ready-made circuits live in [`sim/`](sim/), matching the real wiring
-pin-for-pin as far as Wokwi parts allow:
-
-- [`sim/wokwi-reaction/`](sim/wokwi-reaction/) — this game (ESP32 devkit,
-  8-LED ring, joystick, LCD1602-I2C, buzzer, button).
-- [`sim/wokwi-flight-controller/`](sim/wokwi-flight-controller/) — the
-  sibling flight controller on the same simulator (MPU-6050 + SSD1306 on a
-  shared I2C bus, joystick, arm/mode buttons, LEDs, buzzer; L293D+motor
-  shown as PWM/FWD/REV indicator LEDs because Wokwi has no L293D/DC-motor
-  part — see its README).
+A ready-made circuit lives in [`sim/wokwi-reaction/`](sim/wokwi-reaction/),
+matching the real wiring pin-for-pin as far as Wokwi parts allow: ESP32
+devkit, 8-LED ring, joystick, LCD1602-I2C, buzzer, button. (The flight
+controller has its own Wokwi circuit in its own repo,
+[esp32-flight-controller](https://github.com/aliasgharab/esp32-flight-controller).)
 
 **Quickest way to run the reaction game online:** open
 [wokwi.com/projects/new/esp32](https://wokwi.com/projects/new/esp32),
@@ -89,7 +84,7 @@ in a headless/automated browser there is no audible output, so beeps are
 verified there by their serial/LCD events instead (see
 [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md)).
 
-For VS Code / `wokwi-cli`, each sim folder has a `wokwi.toml` pointing at
+For VS Code / `wokwi-cli`, the sim folder has a `wokwi.toml` pointing at
 the ESP-IDF build output. Note the reaction firmware needs the
 simulator-specific build (Wokwi's joystick module is mirrored relative to
 the Freenove module, so both axes are inverted behind
@@ -121,8 +116,8 @@ Covers the direction mapping (all 8 directions, deadzone boundaries),
 false starts, aborts, wrong-way and timeout rounds, a full scripted
 10-round game with known reaction times (average/best arithmetic), and
 random-target normalisation. ESP-IDF builds (real + Wokwi variants),
-`wokwi-cli lint`, and live Wokwi runs of both this firmware and the flight
-controller are recorded in [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
+`wokwi-cli lint`, and the live Wokwi run are recorded in
+[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
 
 ## Repository layout
 
@@ -131,7 +126,6 @@ main/                  ESP-IDF firmware (drivers + game_logic + game_task)
 tests/                 Host tests for game_logic.c
 legacy/                Original 2025 Arduino sketch, preserved as found
 sim/wokwi-reaction/        Wokwi circuit + wokwi.toml + run screenshots
-sim/wokwi-flight-controller/  Flight-controller Wokwi circuit + screenshots
 docs/TEST-REPORT.md    Build/lint/simulation evidence and how to reproduce
 ```
 
