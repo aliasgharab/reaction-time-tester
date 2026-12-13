@@ -1,136 +1,76 @@
 # Reaction Time Tester (ESP32)
 
-An ESP32 reaction-time game: a random LED on an 8-LED WS2812 ring lights up,
-and the player has to push a joystick in that LED's direction as fast as
-possible. Reaction time is measured in milliseconds over 10 rounds, with
-average/best scores on a 16×2 LCD and sound cues from a buzzer/speaker.
+An ESP32 reaction-time game: one LED on an 8-LED WS2812 ring lights up, and
+the player pushes a joystick in that LED's direction as fast as possible.
+Reaction time is measured over 10 rounds, with average/best on a 16×2 LCD
+and sound cues from a buzzer/speaker.
 
-This repo completes the original 2025 Arduino sketch (preserved verbatim in
-[`legacy/`](legacy/)) in the ESP-IDF driver/task style of the sibling
-[`flight-controller`](https://github.com/aliasgharab/esp32-flight-controller) project: one hand-written driver
-per peripheral, FreeRTOS tasks communicating through length-1 mailboxes, a
-hardware-free `game_logic.c` for every rule of the game, and host tests for
-that logic.
+This completes the original 2025 Arduino sketch (kept in `legacy/`) as
+ESP-IDF firmware in the style of the sibling
+[flight-controller](https://github.com/aliasgharab/esp32-flight-controller):
+one driver per peripheral (`main/*_driver.*`), FreeRTOS tasks with length-1
+mailboxes, and all game rules in a hardware-free `game_logic.c` with host
+tests.
 
 ![In Wokwi: idle LCD readout with the ring chase](sim/wokwi-reaction/simulation-idle-lcd.png)
 
-## How it works
+## How to play
 
-### Playing the game
+1. **Idle** — rotating ring chase, LCD shows live joystick counts. Press the
+   button to start.
+2. **Waiting** — ring dark, "WAIT FOR LIGHT..". After a random 0.8–2.5 s one
+   LED lights (cyan, buzzer beeps 880 Hz). Pushing early is a false start.
+3. **Stimulus** — push toward the lit LED: correct direction records the
+   reaction time; wrong direction or nothing within 2 s ends the round.
+4. After 10 rounds the LCD shows average/best times and hit count. The
+   button returns to idle and aborts mid-game.
 
-1. **Idle** — the ring shows a rotating chase and the LCD shows live raw
-   joystick counts (`X2048 Y2048` in sim). Press the button to start.
-2. **Waiting** — ring dark, LCD prompts "WAIT FOR LIGHT..". After a random
-   0.8–2.5 s wait one LED lights. Pushing the stick early is a **false start**.
-3. **Stimulus** — the target LED lights cyan and the reaction clock starts
-   (the buzzer beeps 880 Hz). Push the joystick toward that LED:
-   - correct direction → **hit**, reaction time recorded (green flash, two-tone beep);
-   - any other direction → **wrong way** (magenta flash, low buzz);
-   - nothing within 2 s → **too slow** (whole ring magenta).
-4. After 10 rounds the LCD shows your **average** and **best** reaction
-   times and hit count. The button dismisses back to idle (and aborts
-   mid-game at any point).
+Directions: `0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW`, with a 100-count
+deadzone around the boot-captured stick centre.
 
-Direction mapping (same numbering as the original sketch's `getLED()`):
-`0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW`, with a 100-count raw deadzone
-around the boot-captured stick centre.
-
-### Firmware architecture
-
-```
-joystick_task ──(mailbox)──► game_task ──(snapshot mailbox)──► led_ring_task
-button_taskcharacter ──┘          │   └────────────────────► lcd_task
-sound_task  ◄──(tone queue)───────┘
-```
-
-| Module | Role |
-|---|---|
-| `main/joystick_driver.*` | ADC1 oneshot on GPIO36/39, 10-sample averaging, boot centre capture, 10 ms sampling task |
-| `main/gpio_driver.*` | Start button (GPIO5, active-low) ISR → debounce task → press counter |
-| `main/game_logic.*` | **All game rules**, hardware-free (host-tested): direction mapping, state machine, scoring |
-| `main/game_task.*` | ESP glue: polls inputs every 10 ms, inverts axes in Wokwi builds, draws random wait/target, cues sounds |
-| `main/led_ring_driver.*` | WS2812 ring via `espressif/led_strip` (RMT), renders the game snapshot at 50 Hz |
-| `main/lcd_driver.*` | Hand-written PCF8574 driver for the 16×2 LCD, renders snapshot at 10 Hz (rewrites only changed lines) |
-| `main/i2c_driver.*` | Shared I2C bus + mutex (same pattern as the flight controller) |
-| `main/sound_driver.*` | LEDC tones on buzzer GPIO4 and speaker GPIO15 from one timer, queued via `sound_task` |
-
-## Hardware wiring (real prototype)
+## Wiring (real prototype)
 
 | Part | ESP32 pin | Notes |
 |---|---|---|
-| WS2812 ring DIN | GPIO2 | 8 LEDs, GRB (original `LED_PIN`/`LED_COUNT`) |
-| Joystick VRX / VRY | GPIO39 / GPIO36 | Input-only ADC1 pins (VN/VP); stick must be centred at boot |
-| LCD SDA / SCL | GPIO21 / GPIO22 | I2C backpack at 0x27, 5 V power |
-| Start button | GPIO5 | Active-low, internal pull-up (original `INTERRUPT_PIN`) |
-| Buzzer / Speaker | GPIO4 / GPIO15 | Both driven with the same LEDC tones |
+| WS2812 ring DIN | GPIO2 | 8 LEDs |
+| Joystick VRX / VRY | GPIO39 / GPIO36 | Input-only ADC1 pins; stick centred at boot |
+| LCD SDA / SCL | GPIO21 / GPIO22 | PCF8574 backpack at 0x27 |
+| Start button | GPIO5 | Active-low, internal pull-up |
+| Buzzer / Speaker | GPIO4 / GPIO15 | Same LEDC tones |
 
-## Simulation in Wokwi
-
-A ready-made circuit lives in [`sim/wokwi-reaction/`](sim/wokwi-reaction/),
-matching the real wiring pin-for-pin as far as Wokwi parts allow: ESP32
-devkit, 8-LED ring, joystick, LCD1602-I2C, buzzer, button. (The flight
-controller has its own Wokwi circuit in its own repo,
-[esp32-flight-controller](https://github.com/aliasgharab/esp32-flight-controller).)
-
-**Quickest way to run the reaction game online:** open
-[wokwi.com/projects/new/esp32](https://wokwi.com/projects/new/esp32),
-replace `diagram.json` with [`sim/wokwi-reaction/diagram.json`](sim/wokwi-reaction/diagram.json),
-press F1 → *"Upload Firmware and Start Simulation…"* and pick
-`reaction-tester-wokwi.uf2` from the
-[v1.0.0 release](../../releases) (or build it yourself, below). Then click
-the red button, wait for a ring LED, and push the joystick toward it.
-Sound comes from Wokwi's simulated buzzer through your browser audio —
-in a headless/automated browser there is no audible output, so beeps are
-verified there by their serial/LCD events instead (see
-[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md)).
-
-For VS Code / `wokwi-cli`, the sim folder has a `wokwi.toml` pointing at
-the ESP-IDF build output. Note the reaction firmware needs the
-simulator-specific build (Wokwi's joystick module is mirrored relative to
-the Freenove module, so both axes are inverted behind
-`CONFIG_REACTION_WOKWI_JOYSTICK_INVERT`):
-
-```bash
-source ~/.espressif/v6.0.1/esp-idf/export.sh
-idf.py -B build-wokwi -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.wokwi" set-target esp32 build
-idf.py -B build-wokwi uf2   # build-wokwi/uf2.bin for the online simulator
-/tmp/opencode/wokwi/wokwi-cli lint sim/wokwi-reaction/diagram.json   # or your wokwi-cli
-WOKWI_CLI_TOKEN=... wokwi-cli sim/wokwi-reaction --expect-text "Round 1 target"  # headless run needs a free token from wokwi.com/dashboard/ci
-```
-
-## Build & flash (real hardware)
+## Build and flash
 
 ```bash
 source ~/.espressif/v6.0.1/esp-idf/export.sh
 idf.py set-target esp32 build
 idf.py -p /dev/ttyUSB0 flash monitor
-```
-
-## Tests
-
-```bash
 tests/run.sh   # host tests for game_logic.c (gcc only, no hardware)
 ```
 
-Covers the direction mapping (all 8 directions, deadzone boundaries),
-false starts, aborts, wrong-way and timeout rounds, a full scripted
-10-round game with known reaction times (average/best arithmetic), and
-random-target normalisation. ESP-IDF builds (real + Wokwi variants),
-`wokwi-cli lint`, and the live Wokwi run are recorded in
-[`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
+Tests cover direction mapping/deadzone, false starts, aborts, wrong-way and
+timeout rounds, and a full scripted 10-round game. Build/lint/simulation
+evidence: [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md).
 
-## Repository layout
+## Wokwi simulation
 
+Circuit in [`sim/wokwi-reaction/`](sim/wokwi-reaction/), same wiring
+pin-for-pin. Quickest run: open
+[wokwi.com/projects/new/esp32](https://wokwi.com/projects/new/esp32),
+paste that folder's `diagram.json`, F1 → "Upload Firmware and Start
+Simulation…", pick `reaction-tester-wokwi.uf2` from the
+[v1.0.0 release](https://github.com/aliasgharab/reaction-time-tester/releases/tag/v1.0.0).
+
+Simulator builds invert both joystick axes (Wokwi's module is mirrored)
+behind `CONFIG_REACTION_WOKWI_JOYSTICK_INVERT`; build that variant with:
+
+```bash
+source ~/.espressif/v6.0.1/esp-idf/export.sh
+idf.py -B build-wokwi -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.wokwi" set-target esp32 build
+idf.py -B build-wokwi uf2
 ```
-main/                  ESP-IDF firmware (drivers + game_logic + game_task)
-tests/                 Host tests for game_logic.c
-legacy/                Original 2025 Arduino sketch, preserved as found
-sim/wokwi-reaction/        Wokwi circuit + wokwi.toml + run screenshots
-docs/TEST-REPORT.md    Build/lint/simulation evidence and how to reproduce
-```
+
+Details and headless-run commands: [`sim/wokwi-reaction/README.md`](sim/wokwi-reaction/README.md).
 
 ## Licence
 
-BSD 2-Clause — see [`LICENSE`](LICENSE). The `legacy/` Arduino sketch and
-`LiquidCrystal_I2C` files are the author's own earlier work, kept under the
-same licence.
+BSD 2-Clause — see [`LICENSE`](LICENSE) (applies to `legacy/` too).
