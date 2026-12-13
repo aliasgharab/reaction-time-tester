@@ -1,0 +1,15 @@
+menu "Reaction Time Tester"
+
+config REACTION_WOKWI_JOYSTICK_INVERT
+    bool "Invert joystick axes for the Wokwi joystick module"
+    default n
+    help
+        Wokwi's analog joystick module is mirrored relative to the
+        Freenove module used on the real prototype: in Wokwi, HORZ falls
+        to 0 V when pushed right and VERT rises to VCC when pushed up,
+        the opposite of the original sketch's convention.
+
+        Enable this (see sdkconfig.wokwi) only for simulator builds.
+        Leave it disabled for real hardware.
+
+endmenu

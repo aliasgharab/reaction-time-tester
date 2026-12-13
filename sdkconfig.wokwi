@@ -1,0 +1,5 @@
+# Simulator build fragment: Wokwi's joystick module reports the opposite
+# raw direction to the Freenove module wired to the real prototype.
+# Build with:
+#   idf.py -B build-wokwi -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.wokwi" build
+CONFIG_REACTION_WOKWI_JOYSTICK_INVERT=y

@@ -1,0 +1,4 @@
+# Reaction Time Tester defaults for real hardware.
+# Target is set with `idf.py set-target esp32`; everything else is
+# ESP-IDF's default configuration. Simulator builds add sdkconfig.wokwi:
+#   idf.py -B build-wokwi -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.wokwi" build
